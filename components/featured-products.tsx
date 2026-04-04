@@ -10,10 +10,7 @@ interface Product {
   price: number
   image: string
   category: string
-  rating: {
-    rate: number
-    count: number
-  }
+  rating: { rate: number; count: number }
 }
 
 export function FeaturedProducts() {
@@ -21,19 +18,11 @@ export function FeaturedProducts() {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    async function fetchProducts() {
-      try {
-        const response = await fetch("https://fakestoreapi.com/products?limit=4")
-        const data = await response.json()
-        setProducts(data)
-      } catch (error) {
-        console.error("[v0] Error fetching products:", error)
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    fetchProducts()
+    fetch("/api/products")
+      .then((r) => r.json())
+      .then((data) => setProducts(data.slice(0, 4)))
+      .catch(console.error)
+      .finally(() => setLoading(false))
   }, [])
 
   if (loading) {

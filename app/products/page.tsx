@@ -20,10 +20,7 @@ interface Product {
   price: number
   image: string
   category: string
-  rating: {
-    rate: number
-    count: number
-  }
+  rating: { rate: number; count: number }
 }
 
 function ProductsContent() {
@@ -41,115 +38,67 @@ function ProductsContent() {
   const itemsPerPage = 8
 
   useEffect(() => {
-    async function fetchProducts() {
-      try {
-        const response = await fetch("https://fakestoreapi.com/products")
-        const data = await response.json()
+    fetch("/api/products")
+      .then((r) => r.json())
+      .then((data) => {
         setProducts(data)
         setFilteredProducts(data)
-
-        // Set max price based on actual products
         const maxPrice = Math.max(...data.map((p: Product) => p.price))
         setPriceRange([0, Math.ceil(maxPrice)])
-      } catch (error) {
-        console.error("[v0] Error fetching products:", error)
-      } finally {
-        setLoading(false)
-      }
-    }
-
-    fetchProducts()
+      })
+      .catch(console.error)
+      .finally(() => setLoading(false))
   }, [])
 
-  // Update category when URL param changes
   useEffect(() => {
-    if (categoryParam) {
-      setSelectedCategory(categoryParam)
-    }
+    if (categoryParam) setSelectedCategory(categoryParam)
   }, [categoryParam])
 
-  // Filter and sort products
   useEffect(() => {
     let result = [...products]
-
-    // Filter by search query
-    if (searchQuery) {
-      result = result.filter((product) => product.title.toLowerCase().includes(searchQuery.toLowerCase()))
-    }
-
-    // Filter by category
-    if (selectedCategory !== "all") {
-      result = result.filter((product) => product.category === selectedCategory)
-    }
-
-    // Filter by price range
-    result = result.filter((product) => product.price >= priceRange[0] && product.price <= priceRange[1])
-
-    // Sort products
+    if (searchQuery) result = result.filter((p) => p.title.toLowerCase().includes(searchQuery.toLowerCase()))
+    if (selectedCategory !== "all") result = result.filter((p) => p.category === selectedCategory)
+    result = result.filter((p) => p.price >= priceRange[0] && p.price <= priceRange[1])
     switch (sortBy) {
-      case "price-asc":
-        result.sort((a, b) => a.price - b.price)
-        break
-      case "price-desc":
-        result.sort((a, b) => b.price - a.price)
-        break
-      case "name-asc":
-        result.sort((a, b) => a.title.localeCompare(b.title))
-        break
-      case "rating":
-        result.sort((a, b) => b.rating.rate - a.rating.rate)
-        break
+      case "price-asc": result.sort((a, b) => a.price - b.price); break
+      case "price-desc": result.sort((a, b) => b.price - a.price); break
+      case "name-asc": result.sort((a, b) => a.title.localeCompare(b.title)); break
+      case "rating": result.sort((a, b) => b.rating.rate - a.rating.rate); break
     }
-
     setFilteredProducts(result)
     setCurrentPage(1)
   }, [searchQuery, selectedCategory, priceRange, sortBy, products])
 
   const categories = ["all", ...Array.from(new Set(products.map((p) => p.category)))]
-
-  // Pagination
   const totalPages = Math.ceil(filteredProducts.length / itemsPerPage)
   const startIndex = (currentPage - 1) * itemsPerPage
   const paginatedProducts = filteredProducts.slice(startIndex, startIndex + itemsPerPage)
+  const maxPrice = products.length ? Math.max(...products.map((p) => p.price)) : 1000
 
   const FilterSection = () => (
     <div className="space-y-6">
       <div>
         <Label className="text-sm font-semibold mb-3 block">Category</Label>
         <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-          <SelectTrigger>
-            <SelectValue placeholder="Select category" />
-          </SelectTrigger>
+          <SelectTrigger><SelectValue placeholder="Select category" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Categories</SelectItem>
-            {categories.slice(1).map((category) => (
-              <SelectItem key={category} value={category}>
-                {category.charAt(0).toUpperCase() + category.slice(1)}
-              </SelectItem>
+            {categories.slice(1).map((c) => (
+              <SelectItem key={c} value={c}>{c.charAt(0).toUpperCase() + c.slice(1)}</SelectItem>
             ))}
           </SelectContent>
         </Select>
       </div>
-
       <div>
         <Label className="text-sm font-semibold mb-3 block">
           Price Range: ${priceRange[0]} - ${priceRange[1]}
         </Label>
-        <Slider
-          value={priceRange}
-          onValueChange={setPriceRange}
-          max={Math.max(...products.map((p) => p.price)) || 1000}
-          step={10}
-          className="mt-2"
-        />
+        <Slider value={priceRange} onValueChange={setPriceRange} max={maxPrice} step={10} className="mt-2" />
       </div>
-
       <div>
         <Label className="text-sm font-semibold mb-3 block">Sort By</Label>
         <Select value={sortBy} onValueChange={setSortBy}>
-          <SelectTrigger>
-            <SelectValue placeholder="Sort by" />
-          </SelectTrigger>
+          <SelectTrigger><SelectValue placeholder="Sort by" /></SelectTrigger>
           <SelectContent>
             <SelectItem value="default">Default</SelectItem>
             <SelectItem value="price-asc">Price: Low to High</SelectItem>
@@ -165,54 +114,34 @@ function ProductsContent() {
   return (
     <div className="min-h-screen flex flex-col">
       <Header />
-
       <main className="flex-1">
         <div className="bg-secondary/30 py-12">
           <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-            <h1 className="font-serif text-4xl md:text-5xl font-bold text-foreground mb-4 text-balance">
-              Our Products
-            </h1>
-            <p className="text-muted-foreground text-lg text-pretty">
-              Discover our complete collection of premium items
-            </p>
+            <h1 className="font-serif text-4xl md:text-5xl font-bold text-foreground mb-4">Our Products</h1>
+            <p className="text-muted-foreground text-lg">Discover our complete collection of premium items</p>
           </div>
         </div>
 
         <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-12">
-          {/* Search and Filter Bar */}
           <div className="flex flex-col md:flex-row gap-4 mb-8">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
-              <Input
-                type="text"
-                placeholder="Search products..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-10"
-              />
+              <Input placeholder="Search products..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className="pl-10" />
             </div>
-
-            {/* Mobile Filter Button */}
             <Sheet>
               <SheetTrigger asChild>
                 <Button variant="outline" className="md:hidden bg-transparent">
-                  <SlidersHorizontal className="h-5 w-5 mr-2" />
-                  Filters
+                  <SlidersHorizontal className="h-5 w-5 mr-2" /> Filters
                 </Button>
               </SheetTrigger>
               <SheetContent>
-                <SheetHeader>
-                  <SheetTitle>Filters</SheetTitle>
-                </SheetHeader>
-                <div className="mt-6">
-                  <FilterSection />
-                </div>
+                <SheetHeader><SheetTitle>Filters</SheetTitle></SheetHeader>
+                <div className="mt-6"><FilterSection /></div>
               </SheetContent>
             </Sheet>
           </div>
 
           <div className="flex gap-8">
-            {/* Desktop Sidebar Filters */}
             <aside className="hidden md:block w-64 flex-shrink-0">
               <div className="sticky top-24 bg-card border border-border rounded-lg p-6">
                 <h2 className="font-semibold text-lg mb-6">Filters</h2>
@@ -220,14 +149,10 @@ function ProductsContent() {
               </div>
             </aside>
 
-            {/* Products Grid */}
             <div className="flex-1">
-              <div className="flex items-center justify-between mb-6">
-                <p className="text-sm text-muted-foreground">
-                  Showing {startIndex + 1}-{Math.min(startIndex + itemsPerPage, filteredProducts.length)} of{" "}
-                  {filteredProducts.length} products
-                </p>
-              </div>
+              <p className="text-sm text-muted-foreground mb-6">
+                Showing {startIndex + 1}-{Math.min(startIndex + itemsPerPage, filteredProducts.length)} of {filteredProducts.length} products
+              </p>
 
               {loading ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
@@ -242,15 +167,7 @@ function ProductsContent() {
               ) : filteredProducts.length === 0 ? (
                 <div className="text-center py-16">
                   <p className="text-muted-foreground text-lg">No products found matching your criteria.</p>
-                  <Button
-                    variant="outline"
-                    className="mt-4 bg-transparent"
-                    onClick={() => {
-                      setSearchQuery("")
-                      setSelectedCategory("all")
-                      setPriceRange([0, Math.max(...products.map((p) => p.price))])
-                    }}
-                  >
+                  <Button variant="outline" className="mt-4 bg-transparent" onClick={() => { setSearchQuery(""); setSelectedCategory("all"); setPriceRange([0, maxPrice]) }}>
                     Clear Filters
                   </Button>
                 </div>
@@ -261,36 +178,13 @@ function ProductsContent() {
                       <ProductCard key={product.id} product={product} />
                     ))}
                   </div>
-
-                  {/* Pagination */}
                   {totalPages > 1 && (
                     <div className="flex justify-center gap-2 mt-12">
-                      <Button
-                        variant="outline"
-                        onClick={() => setCurrentPage((prev) => Math.max(1, prev - 1))}
-                        disabled={currentPage === 1}
-                      >
-                        Previous
-                      </Button>
-
+                      <Button variant="outline" onClick={() => setCurrentPage((p) => Math.max(1, p - 1))} disabled={currentPage === 1}>Previous</Button>
                       {[...Array(totalPages)].map((_, i) => (
-                        <Button
-                          key={i}
-                          variant={currentPage === i + 1 ? "default" : "outline"}
-                          onClick={() => setCurrentPage(i + 1)}
-                          className="w-10"
-                        >
-                          {i + 1}
-                        </Button>
+                        <Button key={i} variant={currentPage === i + 1 ? "default" : "outline"} onClick={() => setCurrentPage(i + 1)} className="w-10">{i + 1}</Button>
                       ))}
-
-                      <Button
-                        variant="outline"
-                        onClick={() => setCurrentPage((prev) => Math.min(totalPages, prev + 1))}
-                        disabled={currentPage === totalPages}
-                      >
-                        Next
-                      </Button>
+                      <Button variant="outline" onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))} disabled={currentPage === totalPages}>Next</Button>
                     </div>
                   )}
                 </>
@@ -299,7 +193,6 @@ function ProductsContent() {
           </div>
         </div>
       </main>
-
       <Footer />
     </div>
   )

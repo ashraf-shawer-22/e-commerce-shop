@@ -1,54 +1,31 @@
 import Link from "next/link"
-import { Card, CardContent } from "@/components/ui/card"
-import { Shirt, Gem, Laptop } from "lucide-react"
 
 const categories = [
-  {
-    name: "Men's Clothing",
-    slug: "men's clothing",
-    icon: Shirt,
-    color: "bg-blue-500/10 text-blue-600 dark:text-blue-400",
-  },
-  {
-    name: "Women's Clothing",
-    slug: "women's clothing",
-    icon: Shirt,
-    color: "bg-pink-500/10 text-pink-600 dark:text-pink-400",
-  },
-  {
-    name: "Jewelry",
-    slug: "jewelery",
-    icon: Gem,
-    color: "bg-purple-500/10 text-purple-600 dark:text-purple-400",
-  },
-  {
-    name: "Electronics",
-    slug: "electronics",
-    icon: Laptop,
-    color: "bg-green-500/10 text-green-600 dark:text-green-400",
-  },
+  { name: "Beauty", slug: "beauty", icon: "💄" },
+  { name: "Fragrances", slug: "fragrances", icon: "🌸" },
+  { name: "Furniture", slug: "furniture", icon: "🛋️" },
+  { name: "Groceries", slug: "groceries", icon: "🛒" },
+  { name: "Smartphones", slug: "smartphones", icon: "📱" },
+  { name: "Laptops", slug: "laptops", icon: "💻" },
+  { name: "Men's Shirts", slug: "mens-shirts", icon: "👔" },
+  { name: "Women's Dresses", slug: "womens-dresses", icon: "👗" },
 ]
 
 export function CategoryGrid() {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-      {categories.map((category) => {
-        const Icon = category.icon
-        return (
-          <Link key={category.slug} href={`/products?category=${category.slug}`}>
-            <Card className="group hover:shadow-lg transition-all duration-300 cursor-pointer">
-              <CardContent className="p-8 text-center">
-                <div
-                  className={`inline-flex p-4 rounded-full ${category.color} mb-4 group-hover:scale-110 transition-transform`}
-                >
-                  <Icon className="h-8 w-8" />
-                </div>
-                <h3 className="font-semibold text-lg text-foreground">{category.name}</h3>
-              </CardContent>
-            </Card>
-          </Link>
-        )
-      })}
+    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+      {categories.map((cat) => (
+        <Link
+          key={cat.slug}
+          href={`/products?category=${cat.slug}`}
+          className="group bg-card border border-border rounded-xl p-6 text-center hover:border-primary hover:shadow-md transition-all duration-200"
+        >
+          <div className="text-4xl mb-3">{cat.icon}</div>
+          <h3 className="font-semibold text-foreground group-hover:text-primary transition-colors text-sm">
+            {cat.name}
+          </h3>
+        </Link>
+      ))}
     </div>
   )
 }

@@ -1,7 +1,6 @@
 "use client"
 
 import type React from "react"
-
 import Image from "next/image"
 import Link from "next/link"
 import { Button } from "@/components/ui/button"
@@ -16,32 +15,17 @@ interface Product {
   price: number
   image: string
   category: string
-  rating?: {
-    rate: number
-    count: number
-  }
+  rating?: { rate: number; count: number }
 }
 
-interface ProductCardProps {
-  product: Product
-}
-
-export function ProductCard({ product }: ProductCardProps) {
+export function ProductCard({ product }: { product: Product }) {
   const { addToCart } = useCart()
   const [isAdding, setIsAdding] = useState(false)
 
-  const handleAddToCart = async (e: React.MouseEvent) => {
+  const handleAddToCart = (e: React.MouseEvent) => {
     e.preventDefault()
     setIsAdding(true)
-    addToCart({
-      id: product.id,
-      title: product.title,
-      price: product.price,
-      image: product.image,
-      category: product.category,
-    })
-
-    // Brief delay for visual feedback
+    addToCart({ id: product.id, title: product.title, price: product.price, image: product.image, category: product.category })
     setTimeout(() => setIsAdding(false), 500)
   }
 
@@ -57,11 +41,9 @@ export function ProductCard({ product }: ProductCardProps) {
               className="object-contain p-4 group-hover:scale-105 transition-transform duration-300"
             />
           </div>
-
           <div className="space-y-2">
             <p className="text-xs text-muted-foreground uppercase tracking-wide">{product.category}</p>
             <h3 className="font-semibold text-foreground line-clamp-2 leading-snug">{product.title}</h3>
-
             {product.rating && (
               <div className="flex items-center gap-1 text-sm">
                 <Star className="h-4 w-4 fill-accent text-accent" />
@@ -71,7 +53,6 @@ export function ProductCard({ product }: ProductCardProps) {
             )}
           </div>
         </CardContent>
-
         <CardFooter className="p-4 pt-0 flex items-center justify-between gap-2">
           <p className="text-2xl font-bold text-foreground">${product.price.toFixed(2)}</p>
           <Button size="sm" onClick={handleAddToCart} disabled={isAdding} className="gap-2">

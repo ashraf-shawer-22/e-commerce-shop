@@ -1,102 +1,73 @@
 "use client"
 
-import type React from "react"
-import { createContext, useContext, useEffect, useState } from "react"
+import { createContext, useContext, useState, useEffect } from "react"
 
-export interface CartItem {
+interface CartItem {
   id: number
   title: string
   price: number
   image: string
-  quantity: number
   category: string
+  quantity: number
 }
 
 interface CartContextType {
-  cart: CartItem[]
-  addToCart: (item: Omit<CartItem, "quantity">) => void
+  items: CartItem[]
+  cartCount: number
+  cartTotal: number
+  addToCart: (product: Omit<CartItem, "quantity">) => void
   removeFromCart: (id: number) => void
   updateQuantity: (id: number, quantity: number) => void
   clearCart: () => void
-  cartTotal: number
-  cartCount: number
 }
 
-const CartContext = createContext<CartContextType | undefined>(undefined)
+const CartContext = createContext<CartContextType | null>(null)
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
-  const [cart, setCart] = useState<CartItem[]>([])
-  const [isLoaded, setIsLoaded] = useState(false)
+  const [items, setItems] = useState<CartItem[]>([])
 
-  // Load cart from localStorage on mount
   useEffect(() => {
-    const savedCart = localStorage.getItem("luxe-shop-cart")
-    if (savedCart) {
-      setCart(JSON.parse(savedCart))
-    }
-    setIsLoaded(true)
+    const saved = localStorage.getItem("luxe-cart")
+    if (saved) setItems(JSON.parse(saved))
   }, [])
 
-  // Save cart to localStorage whenever it changes
   useEffect(() => {
-    if (isLoaded) {
-      localStorage.setItem("luxe-shop-cart", JSON.stringify(cart))
-    }
-  }, [cart, isLoaded])
+    localStorage.setItem("luxe-cart", JSON.stringify(items))
+  }, [items])
 
-  const addToCart = (item: Omit<CartItem, "quantity">) => {
-    setCart((prevCart) => {
-      const existingItem = prevCart.find((cartItem) => cartItem.id === item.id)
-      if (existingItem) {
-        return prevCart.map((cartItem) =>
-          cartItem.id === item.id ? { ...cartItem, quantity: cartItem.quantity + 1 } : cartItem,
-        )
+  const addToCart = (product: Omit<CartItem, "quantity">) => {
+    setItems((prev) => {
+      const existing = prev.find((i) => i.id === product.id)
+      if (existing) {
+        return prev.map((i) => i.id === product.id ? { ...i, quantity: i.quantity + 1 } : i)
       }
-      return [...prevCart, { ...item, quantity: 1 }]
+      return [...prev, { ...product, quantity: 1 }]
     })
   }
 
   const removeFromCart = (id: number) => {
-    setCart((prevCart) => prevCart.filter((item) => item.id !== id))
+    setItems((prev) => prev.filter((i) => i.id !== id))
   }
 
   const updateQuantity = (id: number, quantity: number) => {
-    if (quantity <= 0) {
-      removeFromCart(id)
-      return
-    }
-    setCart((prevCart) => prevCart.map((item) => (item.id === id ? { ...item, quantity } : item)))
+    if (quantity <= 0) return removeFromCart(id)
+    setItems((prev) => prev.map((i) => i.id === id ? { ...i, quantity } : i))
   }
 
-  const clearCart = () => {
-    setCart([])
-  }
+  const clearCart = () => setItems([])
 
-  const cartTotal = cart.reduce((total, item) => total + item.price * item.quantity, 0)
-
-  const cartCount = cart.reduce((count, item) => count + item.quantity, 0)
+  const cartCount = items.reduce((sum, i) => sum + i.quantity, 0)
+  const cartTotal = items.reduce((sum, i) => sum + i.price * i.quantity, 0)
 
   return (
-    <CartContext.Provider
-      value={{
-        cart,
-        addToCart,
-        removeFromCart,
-        updateQuantity,
-        clearCart,
-        cartTotal,
-        cartCount,
-      }}
-    >
+    <CartContext.Provider value={{ items, cartCount, cartTotal, addToCart, removeFromCart, updateQuantity, clearCart }}>
       {children}
     </CartContext.Provider>
   )
 }
 
 export function useCart() {
-  const context = useContext(CartContext)
-  if (context === undefined) {
-    throw new Error("useCart must be used within a CartProvider")
-  }
-  return context
+  const ctx = useContext(CartContext)
+  if (!ctx) throw new Error("useCart must be used within CartProvider")
+  return ctx
 }
